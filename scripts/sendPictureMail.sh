@@ -62,6 +62,6 @@ done
 printf '%s\n' "--${boundary}--"
 printf '%s\n' "-- End --"
 
-} | busybox sendmail -H"exec /mnt/bin/openssl s_client -quiet -connect $SERVER:$PORT" -f"$FROM" -au"$AUTH" -ap"$PASS" $TO 2>/dev/null
+} | busybox sendmail -H"exec /mnt/bin/openssl s_client -quiet -verify_return_error -verify_hostname $SERVER -CAfile /mnt/config/ssl/cacert/cacert.pem -connect $SERVER:$PORT" -f"$FROM" -au"$AUTH" -ap"$PASS" $TO 2>/dev/null
 
 rm /tmp/sendPictureMail.lock

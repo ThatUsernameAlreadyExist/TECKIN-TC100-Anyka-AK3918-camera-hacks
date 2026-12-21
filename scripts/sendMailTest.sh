@@ -29,6 +29,6 @@ Content-Disposition: inline
 
 ${BODY}
 "
-} | busybox sendmail -v -H"exec /mnt/bin/openssl s_client -quiet -connect $SERVER:$PORT" -f"$FROM" -au"$AUTH" -ap"$PASS" $TO
+} | busybox sendmail -v -H"exec /mnt/bin/openssl s_client -quiet -verify_return_error -verify_hostname $SERVER -CAfile /mnt/config/ssl/cacert/cacert.pem -connect $SERVER:$PORT" -f"$FROM" -au"$AUTH" -ap"$PASS" $TO
 
 

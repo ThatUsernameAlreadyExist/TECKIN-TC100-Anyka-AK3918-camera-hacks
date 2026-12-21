@@ -359,7 +359,7 @@ cat << EOF
                     <div class="field-body">
                         <div class="field">
                             <div class="control">
-                                <input class="input" id="videopassword" name="videopassword" type="password" size="12" value="$(read_config rtspserver.conf USERPASSWORD)" />
+                                <input class="input" id="videopassword" name="videopassword" type="password" size="12" value="" placeholder="(unchanged)" />
                             </div>
                         </div>
                     </div>

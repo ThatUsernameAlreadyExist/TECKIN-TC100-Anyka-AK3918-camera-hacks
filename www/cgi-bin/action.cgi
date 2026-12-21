@@ -10,6 +10,11 @@ echo "Pragma: no-cache"
 echo "Cache-Control: max-age=0, no-store, no-cache"
 echo ""
 
+# log files can hold text supplied by network clients
+html_escape() {
+  sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
+}
+
 if [ -n "$F_cmd" ]; then
   if [ -z "$F_val" ]; then
     F_val=100
@@ -20,19 +25,19 @@ if [ -n "$F_cmd" ]; then
       case "${F_logname}" in
         "" | 1)
           echo "Summary of all log files:<br/>"
-          tail /var/log/*
+          tail /var/log/* | html_escape
           echo "<br/>===SD card logs===<br/>"
-          tail /mnt/log/*
+          tail /mnt/log/* | html_escape
           ;;
 
         2)
           echo "Content of dmesg<br/>"
-          /bin/dmesg
+          /bin/dmesg | html_escape
           ;;
 
         3)
           echo "Content of v4l2rtspserver.log<br/>"
-          tail -n 256 /mnt/log/v4l2rtspserver.log
+          tail -n 256 /mnt/log/v4l2rtspserver.log | html_escape
           ;;
 
       esac
@@ -113,14 +118,16 @@ if [ -n "$F_cmd" ]; then
 
 
     set_telnet)
-      telnetport=$(echo "${F_telnetport}"| sed -e 's/+/ /g')
+      telnetport=${F_telnetport}
+      case "$telnetport" in ''|*[!0-9]*) echo "<p>Invalid port</p>"; exit 0;; esac
       echo "TELNET_PORT=$telnetport" > /mnt/config/telnetd.conf
       restart_service_if_need /mnt/controlscripts/telnet-server
       echo "<p>Setting telnet service port to : $telnetport</p>"
     ;;
 
     set_ftp)
-      ftpport=$(echo "${F_ftpport}"| sed -e 's/+/ /g')
+      ftpport=${F_ftpport}
+      case "$ftpport" in ''|*[!0-9]*) echo "<p>Invalid port</p>"; exit 0;; esac
       echo "<p>Setting ftp service port to: $ftpport</p>"
       echo "PORT=$ftpport" > /mnt/config/ftp.conf
       restart_service_if_need /mnt/controlscripts/ftp-server
@@ -167,13 +174,17 @@ if [ -n "$F_cmd" ]; then
 
     set_http_password)
       password=$(printf '%b' "${F_password//%/\\x}")
-      echo "<p>Setting http password to : $password</p>"
+      case "$password" in ''|*[!A-Za-z0-9]*) echo "<p>Invalid password: letters and digits only</p>"; exit 0;; esac
+      [ ${#password} -ge 12 ] || { echo "<p>Password must be at least 12 characters</p>"; exit 0; }
+      echo "<p>Setting http password</p>"
       http_password "$password"
     ;;
 
     set_all_password)
       password=$(printf '%b' "${F_password//%/\\x}")
-      echo "<p>Setting all services password to : $password</p>"
+      case "$password" in ''|*[!A-Za-z0-9]*) echo "<p>Invalid password: letters and digits only</p>"; exit 0;; esac
+      [ ${#password} -ge 12 ] || { echo "<p>Password must be at least 12 characters</p>"; exit 0; }
+      echo "<p>Setting all services password</p>"
       all_password "$password"
       restart_service_if_need /mnt/controlscripts/ftp-server
       restart_service_if_need /mnt/controlscripts/telnet-server
@@ -278,6 +289,16 @@ if [ -n "$F_cmd" ]; then
       username=$(printf '%b' "${F_videouser//%/\\x}")
       userpassword=$(printf '%b' "${F_videopassword//%/\\x}")
 
+      # Empty or invalid input keeps the current value: never drop RTSP authentication by accident.
+      case "$username" in ''|*[!A-Za-z0-9_.-]*) username=$(read_config rtspserver.conf USERNAME) ;; esac
+      current=$(read_config rtspserver.conf USERPASSWORD)
+      case "$userpassword" in
+        '') userpassword=$current ;;
+        "$current") ;;
+        *[!A-Za-z0-9]*) echo "RTSP password not changed: letters and digits only<br/>"; userpassword=$current ;;
+        *) [ ${#userpassword} -ge 12 ] || { echo "RTSP password not changed: at least 12 characters<br/>"; userpassword=$current; } ;;
+      esac
+
       echo "Video resolution set to $wh0 and $wh1<br/>"
 
       /mnt/bin/rwconf /mnt/config/rtspserver.conf w \
@@ -346,6 +367,11 @@ if [ -n "$F_cmd" ]; then
       maxduration=$(printf '%b' "${F_maxduration}")
       diskspace=$(printf '%b' "${F_diskspace}")
 
+      # recording.conf is sourced by a shell: numbers only
+      for v in "$motion_act" "$postrec" "$maxduration" "$diskspace"; do
+        case "$v" in ''|*[!0-9]*) echo "Invalid value: recording settings not changed"; exit 0;; esac
+      done
+
       echo "Motion activated recording set to $motion_act.<BR>"
       echo "Postrecord set to $postrec seconds.<BR>"
       echo "Max file duration set to $maxduration seconds.<BR>"
@@ -360,6 +386,9 @@ if [ -n "$F_cmd" ]; then
     ;;
 
     conf_motiondetect)
+      # motion.conf is sourced by a shell
+      case "${F_motionBlink}" in true|false) ;; *) F_motionBlink=false ;; esac
+      case "${F_mdsens}" in ''|*[!0-9]*) echo "Invalid sensitivity"; exit 0;; esac
       /mnt/bin/rwconf /mnt/config/rtspserver.conf w " " mdsens ${F_mdsens} 
       /mnt/bin/setconf -k m -v "${F_mdsens}"
       rewrite_config /mnt/config/motion.conf motion_trigger_led "${F_motionBlink}"

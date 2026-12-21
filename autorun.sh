@@ -157,6 +157,8 @@ run_autostart_scripts()
 
 init_password()
 {
+    # a missing or empty file must not set empty passwords
+    [ -s /mnt/config/user.pwd ] || return
     pass=$(cat /mnt/config/user.pwd)
     all_password "$pass"
 }
