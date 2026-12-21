@@ -11,6 +11,9 @@ rewrite_config(){
   cfg_key=$2
   new_value=$3
 
+  # the value is used inside a sed program and lands in files read by shells
+  case "$new_value" in *[!A-Za-z0-9_.:@+%,-]*) return 1 ;; esac
+
   # Check if the value exists (without comment), if not add it to the file
   $(grep -v '^[[:space:]]*#' $1  | grep -q $2)
   ret="$?"

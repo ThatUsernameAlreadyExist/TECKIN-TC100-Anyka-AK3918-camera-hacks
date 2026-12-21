@@ -36,7 +36,7 @@ if [ -n "$F_cmd" ]; then
   case "$F_cmd" in
     getsettings)
       # Read enabled controls from config
-      . "$ENABLED_CONTROLS_CONFIG" 2> /dev/null
+      ENABLED_CAM_CONTROL_SWITCHES=$(sed -n 's/^ENABLED_CAM_CONTROL_SWITCHES="\([A-Za-z0-9_ -]*\)".*$/\1/p' "$ENABLED_CONTROLS_CONFIG" 2> /dev/null)
 
       jscript=$(cat /mnt/www/scripts/camcontrols.cgi.js)
       echo "<script>$jscript</script>"
@@ -73,12 +73,18 @@ if [ -n "$F_cmd" ]; then
     ;;
 
     setsettings)
-      echo "ENABLED_CAM_CONTROL_SWITCHES=\"$(urldecode ${F_controls})\"" > "$ENABLED_CONTROLS_CONFIG"
+      # keep only names of existing control scripts
+      new=""
+      for c in $(urldecode "${F_controls}"); do
+        case "$c" in ''|*[!A-Za-z0-9_-]*) continue ;; esac
+        [ -f "$SCRIPT_HOME/$c" ] && new="$new $c"
+      done
+      printf 'ENABLED_CAM_CONTROL_SWITCHES="%s"\n' "${new# }" > "$ENABLED_CONTROLS_CONFIG"
     ;;
 
     getcontrols)
       # Read enabled controls from config
-      . "$ENABLED_CONTROLS_CONFIG" 2> /dev/null
+      ENABLED_CAM_CONTROL_SWITCHES=$(sed -n 's/^ENABLED_CAM_CONTROL_SWITCHES="\([A-Za-z0-9_ -]*\)".*$/\1/p' "$ENABLED_CONTROLS_CONFIG" 2> /dev/null)
       echo "["
       for controlId in $ENABLED_CAM_CONTROL_SWITCHES
       do
@@ -103,7 +109,7 @@ if [ -n "$F_cmd" ]; then
 
     getallstate)
       # Read enabled controls from config
-      . "$ENABLED_CONTROLS_CONFIG" 2> /dev/null
+      ENABLED_CAM_CONTROL_SWITCHES=$(sed -n 's/^ENABLED_CAM_CONTROL_SWITCHES="\([A-Za-z0-9_ -]*\)".*$/\1/p' "$ENABLED_CONTROLS_CONFIG" 2> /dev/null)
       echo "["
       for controlId in $ENABLED_CAM_CONTROL_SWITCHES
       do

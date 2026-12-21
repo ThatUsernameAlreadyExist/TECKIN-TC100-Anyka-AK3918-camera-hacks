@@ -113,14 +113,16 @@ if [ -n "$F_cmd" ]; then
 
 
     set_telnet)
-      telnetport=$(echo "${F_telnetport}"| sed -e 's/+/ /g')
+      telnetport=${F_telnetport}
+      case "$telnetport" in ''|*[!0-9]*) echo "<p>Invalid port</p>"; exit 0;; esac
       echo "TELNET_PORT=$telnetport" > /mnt/config/telnetd.conf
       restart_service_if_need /mnt/controlscripts/telnet-server
       echo "<p>Setting telnet service port to : $telnetport</p>"
     ;;
 
     set_ftp)
-      ftpport=$(echo "${F_ftpport}"| sed -e 's/+/ /g')
+      ftpport=${F_ftpport}
+      case "$ftpport" in ''|*[!0-9]*) echo "<p>Invalid port</p>"; exit 0;; esac
       echo "<p>Setting ftp service port to: $ftpport</p>"
       echo "PORT=$ftpport" > /mnt/config/ftp.conf
       restart_service_if_need /mnt/controlscripts/ftp-server
@@ -360,6 +362,11 @@ if [ -n "$F_cmd" ]; then
       maxduration=$(printf '%b' "${F_maxduration}")
       diskspace=$(printf '%b' "${F_diskspace}")
 
+      # recording.conf is sourced by a shell: numbers only
+      for v in "$motion_act" "$postrec" "$maxduration" "$diskspace"; do
+        case "$v" in ''|*[!0-9]*) echo "Invalid value: recording settings not changed"; exit 0;; esac
+      done
+
       echo "Motion activated recording set to $motion_act.<BR>"
       echo "Postrecord set to $postrec seconds.<BR>"
       echo "Max file duration set to $maxduration seconds.<BR>"
@@ -374,6 +381,9 @@ if [ -n "$F_cmd" ]; then
     ;;
 
     conf_motiondetect)
+      # motion.conf is sourced by a shell
+      case "${F_motionBlink}" in true|false) ;; *) F_motionBlink=false ;; esac
+      case "${F_mdsens}" in ''|*[!0-9]*) echo "Invalid sensitivity"; exit 0;; esac
       /mnt/bin/rwconf /mnt/config/rtspserver.conf w " " mdsens ${F_mdsens} 
       /mnt/bin/setconf -k m -v "${F_mdsens}"
       rewrite_config /mnt/config/motion.conf motion_trigger_led "${F_motionBlink}"
