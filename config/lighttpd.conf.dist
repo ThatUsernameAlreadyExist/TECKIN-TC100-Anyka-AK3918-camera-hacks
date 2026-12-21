@@ -25,6 +25,11 @@ server.modules = ("mod_redirect",
 cgi.assign = ( ".cgi" => "/bin/sh" )
 alias.url = ( "/DCIM/" => "/mnt/DCIM/" )
 
+# nothing in the recordings folder is ever executed
+$HTTP["url"] =~ "^/DCIM/" {
+  cgi.assign = ()
+}
+
 $SERVER["socket"] == ":443" {
   ssl.engine = "enable"
   ssl.pemfile = "/mnt/config/lighttpd.pem"
