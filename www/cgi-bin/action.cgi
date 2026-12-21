@@ -10,6 +10,11 @@ echo "Pragma: no-cache"
 echo "Cache-Control: max-age=0, no-store, no-cache"
 echo ""
 
+# log files can hold text supplied by network clients
+html_escape() {
+  sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
+}
+
 if [ -n "$F_cmd" ]; then
   if [ -z "$F_val" ]; then
     F_val=100
@@ -20,19 +25,19 @@ if [ -n "$F_cmd" ]; then
       case "${F_logname}" in
         "" | 1)
           echo "Summary of all log files:<br/>"
-          tail /var/log/*
+          tail /var/log/* | html_escape
           echo "<br/>===SD card logs===<br/>"
-          tail /mnt/log/*
+          tail /mnt/log/* | html_escape
           ;;
 
         2)
           echo "Content of dmesg<br/>"
-          /bin/dmesg
+          /bin/dmesg | html_escape
           ;;
 
         3)
           echo "Content of v4l2rtspserver.log<br/>"
-          tail -n 256 /mnt/log/v4l2rtspserver.log
+          tail -n 256 /mnt/log/v4l2rtspserver.log | html_escape
           ;;
 
       esac
