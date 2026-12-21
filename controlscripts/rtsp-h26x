@@ -70,7 +70,7 @@ start()
     restart_service_if_need /mnt/controlscripts/onvif
 
     echo "================== START ===============" >> "$LOGPATH"
-    echo "/mnt/bin/v4l2rtspserver  video0$AUDIO0 video1$AUDIO1 $CREDENTIAL $PORT" >> "$LOGPATH"
+    echo "/mnt/bin/v4l2rtspserver  video0$AUDIO0 video1$AUDIO1 ${CREDENTIAL:+-U ***} $PORT" >> "$LOGPATH"
     /mnt/bin/v4l2rtspserver -c -Q 20 video0$AUDIO0 video1$AUDIO1 $CREDENTIAL $PORT 2>> "$LOGPATH" >> "$LOGPATH" &
     echo "$!" > "$PIDFILE"
 
