@@ -28,6 +28,8 @@ alias.url = ( "/DCIM/" => "/mnt/DCIM/" )
 $SERVER["socket"] == ":443" {
   ssl.engine = "enable"
   ssl.pemfile = "/mnt/config/lighttpd.pem"
+  ssl.openssl.ssl-conf-cmd = ("MinProtocol" => "TLSv1.2", "Options" => "-SessionTicket")
+  ssl.cipher-list = "ECDHE+AESGCM:ECDHE+CHACHA20"
 }
 
 
