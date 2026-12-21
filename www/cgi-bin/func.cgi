@@ -3,6 +3,8 @@
 
 _DEBUG_=
 
+. /mnt/scripts/csrf_check.sh
+
 if [ "${REQUEST_METHOD}" = "POST" ]
 then
   case "${CONTENT_LENGTH:-}" in ''|*[!0-9]*) CONTENT_LENGTH=0 ;; esac

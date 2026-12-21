@@ -7,6 +7,7 @@ WAV_FILE="$SAVE_DIR/audioupload.wav"
 
 PTT_CONFIG_FILE="/mnt/config/pttvolume.conf"
 
+. /mnt/scripts/csrf_check.sh
 . /mnt/scripts/common_functions.sh
 install_config $PTT_CONFIG_FILE
 
