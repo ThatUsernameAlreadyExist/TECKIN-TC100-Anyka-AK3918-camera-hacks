@@ -167,13 +167,17 @@ if [ -n "$F_cmd" ]; then
 
     set_http_password)
       password=$(printf '%b' "${F_password//%/\\x}")
-      echo "<p>Setting http password to : $password</p>"
+      case "$password" in ''|*[!A-Za-z0-9]*) echo "<p>Invalid password: letters and digits only</p>"; exit 0;; esac
+      [ ${#password} -ge 12 ] || { echo "<p>Password must be at least 12 characters</p>"; exit 0; }
+      echo "<p>Setting http password</p>"
       http_password "$password"
     ;;
 
     set_all_password)
       password=$(printf '%b' "${F_password//%/\\x}")
-      echo "<p>Setting all services password to : $password</p>"
+      case "$password" in ''|*[!A-Za-z0-9]*) echo "<p>Invalid password: letters and digits only</p>"; exit 0;; esac
+      [ ${#password} -ge 12 ] || { echo "<p>Password must be at least 12 characters</p>"; exit 0; }
+      echo "<p>Setting all services password</p>"
       all_password "$password"
       restart_service_if_need /mnt/controlscripts/ftp-server
       restart_service_if_need /mnt/controlscripts/telnet-server
@@ -277,6 +281,16 @@ if [ -n "$F_cmd" ]; then
 
       username=$(printf '%b' "${F_videouser//%/\\x}")
       userpassword=$(printf '%b' "${F_videopassword//%/\\x}")
+
+      # Empty or invalid input keeps the current value: never drop RTSP authentication by accident.
+      case "$username" in ''|*[!A-Za-z0-9_.-]*) username=$(read_config rtspserver.conf USERNAME) ;; esac
+      current=$(read_config rtspserver.conf USERPASSWORD)
+      case "$userpassword" in
+        '') userpassword=$current ;;
+        "$current") ;;
+        *[!A-Za-z0-9]*) echo "RTSP password not changed: letters and digits only<br/>"; userpassword=$current ;;
+        *) [ ${#userpassword} -ge 12 ] || { echo "RTSP password not changed: at least 12 characters<br/>"; userpassword=$current; } ;;
+      esac
 
       echo "Video resolution set to $wh0 and $wh1<br/>"
 
